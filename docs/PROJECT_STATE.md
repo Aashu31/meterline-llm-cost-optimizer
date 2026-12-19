@@ -5,6 +5,7 @@
 
 ## Project
 - **Name (placeholder):** Meterline LLM Cost Optimizer
+- **GitHub repo (connected 2026-12-20):** https://github.com/Aashu31/meterline-llm-cost-optimizer (public; `main` tracking `origin/main`)
 - **Goal:** No-login LLM cost-savings calculator for cold traffic; deterministic math + AI intake + lead-gen CTA.
 - **Source of truth:** `docs/BRIEF.md` (not present on disk at time of doc generation). Requirements captured from assignment brief in-session; verify against BRIEF when added.
 
