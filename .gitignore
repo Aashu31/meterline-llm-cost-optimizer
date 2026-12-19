@@ -1,0 +1,18 @@
+# Internal agent team memory - local only, never pushed
+TEAM_MEMORY.md
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Build & deps
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
