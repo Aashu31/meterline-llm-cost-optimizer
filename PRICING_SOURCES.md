@@ -58,7 +58,6 @@ This file is the audit trail for the versioned pricing config (`src/lib/engine/p
 - Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
 
 ## Completion Checklist (before submission)
-
 - [ ] Every model line above replaced with a verified price, official URL, and real checked date.
 - [ ] Prompt-caching and batch lines verified per provider (or marked not offered with evidence URL + date).
 - [ ] Model IDs confirmed against `MODEL_TIERS.md` tiers (flagship/mid/small).
