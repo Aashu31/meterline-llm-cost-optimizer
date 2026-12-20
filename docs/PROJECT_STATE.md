@@ -86,7 +86,16 @@
   - Added 7 unit tests in `tests/cost-engine.test.ts` (baseline math, downgrade gating, caching, batch + clamping, non-double-counting proof, edge cases, determinism).
   - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (3 files, 14 tests passed), `npm run build`.
 
+- **Phase 3 (Workload Form, Plain-English AI Intake & Results Dashboard): Complete (2026-12-21)**
+  - Added Zod validation schemas (`src/lib/validation/workload.ts`, `src/lib/validation/intake.ts`) with model/provider allowlist checks, strict inferred-field booleans, and markdown-fence-safe `parseAndValidateIntakeJson`.
+  - Added formatting helpers (`src/lib/format.ts`: `formatUsd`, `formatPct`), prompt builder with delimiter-breakout sanitization (`src/lib/intake-prompt.ts`), and SSR-safe `localStorage` hook (`src/hooks/useWorkloadPersistence.ts`, key `meterline_workload_v1`).
+  - Added multi-line editable workload form (`WorkloadForm`, `WorkloadLineCard`, `InferredBadge`) with dynamic provider→model filtering, auto-clearing inferred badges on edit, example preset, reset, and local-draft indicator.
+  - Added server-side plain-English AI intake endpoint (`POST /api/intake`, `temperature: 0`, 12s timeout, explicit `503`/`502`/`504`/`422` fallback codes, zero secret leaks) and `PlainEnglishIntake` UI with live counter, example chips, and review banner (never auto-calculates).
+  - Added results dashboard (`ResultsView`, `ResultsSummaryHeader`, `LeverBreakdownChart`, `LineBreakdownCard`, `ConditionalCtaBanner`) powered strictly by `optimizeWorkload(lines)`, styled with `docs/UI_UX_DESIGN.md` tokens and `LANDING_COPY.md` hero copy.
+  - Added 17 unit tests across `tests/workload-validation.test.ts`, `tests/intake-validation.test.ts`, and `tests/results-format.test.ts`.
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (6 files, 31 tests passed), `npm run build` (`/`, `/_not-found`, `ƒ /api/intake`).
+
 ## Next actions
-- **Phase 3:** Build Zod validation schemas (`src/lib/validation/`), AI intake parser/endpoint, or next phase per plan.
+- **Phase 4:** Implement Postgres persistence, rate limiting / daily LLM spend cap enforcement, Resend email capture, and `/r/[slug]` public share + OG cards.
 - Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts` before final submission.
 - During/after the build, fill for real: daily entries in `BUILD_LOG.md`, ticket/debug notes in `DEVLOG.md`, `RETRO.md` answers, and `CUSTOMER_CONVERSATIONS.md` interviews (never fabricate).
