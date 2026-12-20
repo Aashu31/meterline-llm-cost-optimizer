@@ -10,7 +10,9 @@ import { ConditionalCtaBanner } from "@/components/results/ConditionalCtaBanner"
 interface ResultsViewProps {
   result: WorkloadOptimizationResult;
   sourceLines: WorkloadLineFormValue[];
-  onEditWorkload: () => void;
+  readOnly?: boolean;
+  isSaving?: boolean;
+  onEditWorkload?: () => void;
   onSaveAndShare?: () => void;
   onAlertSignup?: () => void;
 }
@@ -18,6 +20,8 @@ interface ResultsViewProps {
 export function ResultsView({
   result,
   sourceLines,
+  readOnly = false,
+  isSaving = false,
   onEditWorkload,
   onSaveAndShare,
   onAlertSignup,
@@ -30,18 +34,24 @@ export function ResultsView({
       aria-labelledby="results-heading"
       className="scroll-mt-6 space-y-6"
     >
-      <ResultsSummaryHeader result={result} onEditWorkload={onEditWorkload} />
+      <ResultsSummaryHeader
+        result={result}
+        onEditWorkload={onEditWorkload ?? (() => {})}
+      />
 
       <LeverBreakdownChart
         levers={result.levers}
         totalMonthlySavingsUsd={result.monthlySavingsUsd}
       />
 
-      <ConditionalCtaBanner
-        result={result}
-        onSaveAndShare={onSaveAndShare}
-        onAlertSignup={onAlertSignup}
-      />
+      {!readOnly ? (
+        <ConditionalCtaBanner
+          result={result}
+          isSaving={isSaving}
+          onSaveAndShare={onSaveAndShare}
+          onAlertSignup={onAlertSignup}
+        />
+      ) : null}
 
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-[var(--text)]">

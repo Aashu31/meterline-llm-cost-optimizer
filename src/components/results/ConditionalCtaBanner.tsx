@@ -5,12 +5,14 @@ import { formatUsd } from "@/lib/format";
 
 interface ConditionalCtaBannerProps {
   result: WorkloadOptimizationResult;
+  isSaving?: boolean;
   onSaveAndShare?: () => void;
   onAlertSignup?: () => void;
 }
 
 export function ConditionalCtaBanner({
   result,
+  isSaving = false,
   onSaveAndShare,
   onAlertSignup,
 }: ConditionalCtaBannerProps) {
@@ -30,8 +32,8 @@ export function ConditionalCtaBanner({
               {formatUsd(result.annualSavingsUsd)}/yr)
             </h3>
             <p className="text-sm text-white/90">
-              Book a Meterline walkthrough to validate these routing, caching,
-              and committed-capacity levers against your real traffic mix.
+              Save a PII-free shareable link and get the walkthrough breakdown
+              emailed to your team.
             </p>
           </div>
 
@@ -39,12 +41,11 @@ export function ConditionalCtaBanner({
             <button
               type="button"
               onClick={onSaveAndShare}
-              disabled={!onSaveAndShare}
+              disabled={!onSaveAndShare || isSaving}
+              aria-busy={isSaving}
               className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-white px-5 text-sm font-semibold text-[var(--primary)] transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-80"
             >
-              {onSaveAndShare
-                ? "Save & Share Report"
-                : "Save & Share (Phase 4)"}
+              {isSaving ? "Saving…" : "Save & Share Report"}
             </button>
           </div>
         </div>
@@ -74,12 +75,11 @@ export function ConditionalCtaBanner({
             <button
               type="button"
               onClick={onAlertSignup}
-              disabled={!onAlertSignup}
+              disabled={!onAlertSignup || isSaving}
+              aria-busy={isSaving}
               className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-emerald-700/30 bg-white px-4 text-sm font-medium text-emerald-900 transition hover:bg-emerald-100/60 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {onAlertSignup
-                ? "Get price-drop alerts"
-                : "Price-drop alerts (coming in Phase 4)"}
+              {isSaving ? "Saving…" : "Get price-drop alerts"}
             </button>
           </div>
         </div>
@@ -106,10 +106,11 @@ export function ConditionalCtaBanner({
         <button
           type="button"
           onClick={onSaveAndShare}
-          disabled={!onSaveAndShare}
+          disabled={!onSaveAndShare || isSaving}
+          aria-busy={isSaving}
           className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-ink)] transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {onSaveAndShare ? "Save & Share Report" : "Save & Share (Phase 4)"}
+          {isSaving ? "Saving…" : "Save & Share Report"}
         </button>
       </div>
     </section>

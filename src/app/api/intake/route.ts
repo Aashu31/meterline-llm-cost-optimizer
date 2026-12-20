@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
+import { logApiUsage, reconcileDailyLlmSpend } from "@/lib/db";
 import {
   buildIntakeSystemPrompt,
   buildIntakeUserMessage,
 } from "@/lib/intake-prompt";
+import {
+  checkEndpointRateLimit,
+  estimateIntakeRequestCostUsd,
+  reserveIntakeDailyCap,
+} from "@/lib/security/guardrails";
 import {
   intakeRequestSchema,
   parseAndValidateIntakeJson,
@@ -12,13 +18,28 @@ const INTAKE_TIMEOUT_MS = 12_000;
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_MODEL = "gpt-4o-mini";
 
-function errorResponse(status: number, code: string, message: string) {
+function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+  extra?: { retryAfterSec?: number },
+) {
+  const headers: Record<string, string> = {};
+  if (extra?.retryAfterSec !== undefined) {
+    headers["Retry-After"] = String(extra.retryAfterSec);
+  }
   return NextResponse.json(
     {
       ok: false,
-      error: { code, message },
+      error: {
+        code,
+        message,
+        ...(extra?.retryAfterSec !== undefined
+          ? { retryAfterSec: extra.retryAfterSec }
+          : {}),
+      },
     },
-    { status },
+    { status, headers },
   );
 }
 
@@ -28,13 +49,38 @@ interface ChatCompletionPayload {
       content?: string | null;
     };
   }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
 }
 
 export async function POST(request: Request) {
+  const rateLimit = await checkEndpointRateLimit(request, "/api/intake");
+  if (!rateLimit.allowed) {
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 429,
+    });
+    return errorResponse(
+      429,
+      "RATE_LIMITED",
+      "Too many AI intake requests. Please try again later or use the manual calculator below.",
+      { retryAfterSec: rateLimit.retryAfterSec },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 400,
+    });
     return errorResponse(
       400,
       "INVALID_INPUT",
@@ -44,6 +90,11 @@ export async function POST(request: Request) {
 
   const parsedRequest = intakeRequestSchema.safeParse(rawBody);
   if (!parsedRequest.success) {
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 400,
+    });
     const firstIssue = parsedRequest.error.issues[0];
     return errorResponse(
       400,
@@ -54,10 +105,32 @@ export async function POST(request: Request) {
 
   const apiKey = process.env.LLM_API_KEY?.trim();
   if (!apiKey) {
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 503,
+    });
     return errorResponse(
       503,
       "AI_DISABLED",
       "AI intake is currently disabled because no LLM API key is configured. Please enter your workload manually below.",
+    );
+  }
+
+  const estimatedCostUsd = estimateIntakeRequestCostUsd(
+    parsedRequest.data.description.length,
+  );
+  const capCheck = await reserveIntakeDailyCap(estimatedCostUsd);
+  if (!capCheck.allowed) {
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 429,
+    });
+    return errorResponse(
+      429,
+      "DAILY_CAP_REACHED",
+      "Daily AI intake limit reached. Please use the manual calculator below.",
     );
   }
 
@@ -93,6 +166,12 @@ export async function POST(request: Request) {
     });
 
     if (!upstream.ok) {
+      await logApiUsage({
+        ipHash: rateLimit.ipHash,
+        endpoint: "/api/intake",
+        statusCode: 502,
+        estimatedCostUsd,
+      });
       return errorResponse(
         502,
         "AI_UPSTREAM_ERROR",
@@ -101,16 +180,48 @@ export async function POST(request: Request) {
     }
 
     const payload = (await upstream.json()) as ChatCompletionPayload;
+    const promptTokens = payload.usage?.prompt_tokens ?? 0;
+    const completionTokens = payload.usage?.completion_tokens ?? 0;
+    const tokensUsed =
+      payload.usage?.total_tokens ?? promptTokens + completionTokens;
+
+    if (capCheck.reserved && (promptTokens > 0 || completionTokens > 0)) {
+      const actualCostUsd =
+        (promptTokens * 0.15 + completionTokens * 0.6) / 1_000_000;
+      await reconcileDailyLlmSpend(
+        capCheck.utcDate,
+        estimatedCostUsd,
+        actualCostUsd,
+      ).catch(() => {
+        // Keep conservative reservation on reconciliation error.
+      });
+    }
+
     const content = payload.choices?.[0]?.message?.content ?? "";
     const validated = parseAndValidateIntakeJson(content);
 
     if (!validated.ok) {
+      await logApiUsage({
+        ipHash: rateLimit.ipHash,
+        endpoint: "/api/intake",
+        statusCode: 422,
+        tokensUsed,
+        estimatedCostUsd,
+      });
       return errorResponse(
         422,
         "INVALID_AI_OUTPUT",
         "We couldn't parse that automatically into valid workload fields. Your text is preserved — please adjust the manual form below.",
       );
     }
+
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 200,
+      tokensUsed,
+      estimatedCostUsd,
+    });
 
     return NextResponse.json(
       {
@@ -121,12 +232,24 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
+      await logApiUsage({
+        ipHash: rateLimit.ipHash,
+        endpoint: "/api/intake",
+        statusCode: 504,
+        estimatedCostUsd,
+      });
       return errorResponse(
         504,
         "AI_TIMEOUT",
         "AI extraction timed out. Your text is preserved — please enter your workload manually below.",
       );
     }
+    await logApiUsage({
+      ipHash: rateLimit.ipHash,
+      endpoint: "/api/intake",
+      statusCode: 502,
+      estimatedCostUsd,
+    });
     return errorResponse(
       502,
       "AI_UPSTREAM_ERROR",

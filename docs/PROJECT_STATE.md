@@ -95,7 +95,15 @@
   - Added 17 unit tests across `tests/workload-validation.test.ts`, `tests/intake-validation.test.ts`, and `tests/results-format.test.ts`.
   - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (6 files, 31 tests passed), `npm run build` (`/`, `/_not-found`, `ƒ /api/intake`).
 
+- **Phase 4 (Database, Lead Capture, Cost Safety & Shareable Report Loop): Complete (2026-12-21)**
+  - Added Postgres DDL (`src/lib/db/schema.sql`: `reports`, `workload_lines`, `leads`, `api_usage_logs`, `daily_llm_spend` + indexes) and parameterized `pg` client (`src/lib/db/index.ts`) with strict allowlisted PII-stripping `serializePublicReport`.
+  - Added salted SHA-256 IP hashing, per-IP sliding-window rate limits (`POST /api/intake` 10/10m, `POST /api/leads` 5/10m), and atomic `$5/day` UTC daily LLM spend cap (`src/lib/security/guardrails.ts`), wired into `POST /api/intake`.
+  - Added Resend email helper (`src/lib/email/resend.ts`, graceful non-crashing fallback when `RESEND_API_KEY` missing) and API routes: `POST /api/reports`, `GET /api/reports/[slug]`, `POST /api/leads`, `GET /api/health`, `GET /api/og/[slug]` (1200×630 `ImageResponse`).
+  - Added public PII-free share page `/r/[slug]` (`generateMetadata` with OG/Twitter cards + Partial Prerender `<Suspense>`) and wired `LeadCaptureModal` + one-click copy share bar into `MeterlineCalculator`.
+  - Added unit tests in `tests/security-and-reports.test.ts` (IP hashing, spend cap, PII stripping, lead schema).
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (7 files, 35 tests passed), `npm run build` (all 9 routes green incl. `◐ /r/[slug]`).
+
 ## Next actions
-- **Phase 4:** Implement Postgres persistence, rate limiting / daily LLM spend cap enforcement, Resend email capture, and `/r/[slug]` public share + OG cards.
+- Configure real environment variables on Vercel/Neon/Resend (`.env.example` names only) and run `src/lib/db/schema.sql` against the target Postgres instance.
 - Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts` before final submission.
-- During/after the build, fill for real: daily entries in `BUILD_LOG.md`, ticket/debug notes in `DEVLOG.md`, `RETRO.md` answers, and `CUSTOMER_CONVERSATIONS.md` interviews (never fabricate).
+- Capture Lighthouse mobile audit on deployed URL and fill real entries in `BUILD_LOG.md`, `DEVLOG.md`, `RETRO.md`, and `CUSTOMER_CONVERSATIONS.md` (never fabricate).
