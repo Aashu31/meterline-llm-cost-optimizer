@@ -1,97 +1,74 @@
 # Devlog — Meterline LLM Cost Optimizer
 
-> **Status:** Working scratchpad template. No work logged yet — every entry below is a placeholder until actually done.
->
-> **Purpose:** day-to-day engineering notes for this build (Windows 11 + PowerShell + VS Code + OpenCode + GitHub `Aashu31`). Distinct from `BUILD_LOG.md` (dated daily summary checked against `git log`) and `RETRO.md` (final retrospective): the devlog holds raw setup notes, ticket tracking, debugging incidents, and pre-submit checks.
->
-> **Rules:** never invent a ticket status, commit SHA, or fix. If a detail isn't known yet, leave the placeholder.
+> **Location:** Repository root (`/DEVLOG.md`)  
+> **Last synced:** 2026-12-21  
+> **Purpose:** Engineering scratchpad for environment setup, completed phase commits, real debugging incidents, and remaining pre-submission checks. Distinct from `BUILD_LOG.md` (daily summary) and `RETRO.md` (final retrospective).
 
 ## 1. Environment & Setup Notes
 
-**Local environment (this machine):** Windows 11 · PowerShell · VS Code · OpenCode · Git · Node 20+ · pnpm 9+ · GitHub account `Aashu31`.
+**Local environment:** Windows 11 · PowerShell · Node `v26.13.0` (local) / Node `20` (GitHub Actions CI) · `npm` · GitHub account `Aashu31`.
 
 **Local commands (PowerShell):**
 ```powershell
-# from the repo root
-pnpm install --frozen-lockfile     # first-time / CI-matching install
-Copy-Item .env.example .env.local  # local env (never commit .env.local)
-pnpm dev                          # http://localhost:3000
-pnpm lint                         # ESLint
-pnpm typecheck                    # tsc --noEmit
-pnpm test -- --run                # Vitest, CI mode
-pnpm build                        # production build
-pnpm lint; pnpm typecheck; pnpm test -- --run; pnpm build   # full gate
+npm ci
+Copy-Item .env.example .env.local  # never commit .env.local
+npm run dev                        # http://localhost:3000
+npm run lint                       # eslint
+npm run typecheck                  # tsc --noEmit
+npm test                           # vitest run (37 tests / 7 files)
+npm run build                      # next build (Turbopack)
 ```
-Git (Conventional Commits only per `docs/GOVERNANCE.md`):
-```powershell
-git status
-git checkout -b feat/[scope]
-git add -A; git commit -m "feat(scope): [imperative summary]"
-git push -u origin feat/[scope]
-```
-VS Code / OpenCode: open repo root in VS Code; run OpenCode in the integrated terminal; keep `.env.local` out of source control (already ignored).
 
-**`.env` checklist (names only — zero real secrets in this file):**
-| Name | Set? | Notes |
+**`.env` checklist (names only — zero real secrets):**
+| Name | Purpose | Required For |
 |---|---|---|
-| `DATABASE_URL` | [ ] | Postgres (Neon/Supabase) connection string [VERIFY] |
-| `LLM_API_KEY` | [ ] | Intake model only; manual calculator works without it |
-| `RESEND_API_KEY` | [ ] | Transactional email |
-| `IP_HASH_SALT` | [ ] | Long random salt for `ip_hash` |
-| `LLM_DAILY_SPEND_CAP_USD` | [ ] | Default `5` |
-| `APP_BASE_URL` | [ ] | e.g. `http://localhost:3000` locally |
-| `RATE_LIMIT_INTAKE_PER_HOUR` | [ ] | Optional (default 10) |
-| `RATE_LIMIT_LEADS_PER_HOUR` | [ ] | Optional (default 5) [VERIFY exact name] |
-| `RATE_LIMIT_REPORTS_PER_HOUR` | [ ] | Optional (default 20) [VERIFY exact name] |
-| Rate-limit store creds (e.g. `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | [ ] | Only if Redis store used [VERIFY] |
+| `DATABASE_URL` | PostgreSQL connection string | Save/share reports, leads, rate limits, `$5/day` cap |
+| `LLM_API_KEY` | OpenAI-compatible API key | `POST /api/intake` (`503 AI_DISABLED` if unset) |
+| `LLM_BASE_URL` | OpenAI-compatible base URL | Optional (default `https://api.openai.com/v1`) |
+| `LLM_MODEL` | Intake model ID | Optional (default `gpt-4o-mini`) |
+| `RESEND_API_KEY` | Resend transactional email key | Sending report emails (leads still save if unset) |
+| `IP_HASH_SALT` | Random secret salt for SHA-256 `ip_hash` | Recommended in production |
+| `DAILY_LLM_SPEND_CAP_USD` | Hard UTC-day spend cap | Optional (default `5.00`) |
+| `NEXT_PUBLIC_APP_URL` | Canonical public `http(s)://` URL | Recommended in production |
 
-**DB / Resend / Vercel verification notes:**
-- [ ] DB reachable and migrations applied (`pnpm db:migrate` [VERIFY script name]) — tables: `reports`, `workload_lines`, `leads`, `api_usage_logs`, `daily_llm_spend`.
-- [ ] Health check green: `Invoke-RestMethod http://localhost:3000/api/health` → `db: "connected"`; same check on the deployed URL.
-- [ ] Resend: sender domain verified [VERIFY domain]; test email received; failure path returns `emailSent:false` (lead still saved).
-- [ ] Vercel: all env vars set for Production/Preview; deploy succeeds; `/api/health` 200; share URL works in incognito.
-- [ ] No secrets leaked: `git grep -n "sk-"`, and confirm `.env*` ignored (`git status --ignored`).
+## 2. Completed Phases & Real Commit History
 
-## 2. Active Work & Tickets
+| Phase / Work | Commit SHA | Date | Status | Notes |
+|---|---|---|---|---|
+| Docs & initial repo setup | `38368c9`..`8349cf7` | 2026-12-20 | DONE | Specs, templates, GitHub remote connected |
+| Phase 1: Scaffold, CI, types, pricing registry | `abd8d08` | 2026-12-21 | DONE | `src/app/`, `.github/workflows/ci.yml`, 18 models, `tiers.ts`, 7 tests |
+| Phase 2: Deterministic cost engine & tests | `9af1abf` | 2026-12-21 | DONE | Sequential non-double-counting engine, 14 tests total |
+| Phase 3: Workload form, AI intake & results UI | `44f9e79` | 2026-12-21 | DONE | Zod schemas, `localStorage`, `POST /api/intake`, results dashboard, 31 tests |
+| Phase 4: DB, lead capture, spend cap & OG share | `f3294f3` | 2026-12-21 | DONE | `pg` schema, rate limits, `$5/day` cap, Resend, `/r/[slug]`, `/api/og/[slug]`, 35 tests |
+| Phase 5: Security headers, a11y & doc sync | `f09ff1b` | 2026-12-21 | DONE | Security headers, a11y fixes, synced `TESTS.md`, `ARCHITECTURE.md`, `README.md` |
+| Modern README upgrades | `cb07377`, `2d56aa0` | 2026-12-21 | DONE | Complete reviewer-ready README |
+| Security hardening & dependency audit | `ba927c5` | 2026-12-21 | DONE | CSP, `Permissions-Policy`, `escapeHtml`, `413` caps, `/api/reports` rate limit, 37 tests |
 
-Track against `ML-*` tickets in `docs/TASK_BREAKDOWN.md` (ML-001 … ML-038). Branch prefixes: `feat/*`, `fix/*`, `docs/*`, `chore/*`.
+## 3. Debugging & Incident Log (Real Incidents)
 
-| Ticket | Title | Branch | Commit SHA | Status | Blocker |
-|---|---|---|---|---|---|
-| ML-0XX | [TICKET_TITLE] | feat/[scope] | [SHA] | [TODO / IN_PROGRESS / BLOCKED / DONE] | [BLOCKER_OR_NONE] |
-| ML-0XX | [TICKET_TITLE] | [BRANCH] | [SHA] | [STATUS] | [BLOCKER] |
+### 2026-12-21 — `vitest@5.1.2` missing `vite` & Node 20 incompatibility
+- **Symptom:** `npm test` threw `ERR_MODULE_NOT_FOUND: Cannot find package 'vite'`.
+- **Root Cause:** `vitest@5.1.2` required `vite` as a non-optional peer and `node >= 22.12`, incompatible with Node 20 CI.
+- **Fix:** Uninstalled `vitest` from `dependencies` and installed `vitest@^3.2.7` in `devDependencies`.
+- **Verification:** `npm test` passes (7 files / 37 tests in ~1.2–1.6s).
 
-**In progress now:** [FILL_IN]
-**Next up:** [FILL_IN]
-**Blockers:** [FILL_IN_OR_NONE]
+### 2026-12-21 — Untracked broken root draft `workload-validation-schema.ts`
+- **Symptom:** `eslint`, `tsc --noEmit`, and `next build` failed on line 40 syntax error.
+- **Fix:** Deleted the untracked leftover draft after user confirmation and implemented clean `src/lib/validation/workload.ts`.
 
-## 3. Debugging & Incident Log
+### 2026-12-21 — React 19 `react-hooks/set-state-in-effect` & Next 16 `cacheComponents`
+- **Symptom:** ESLint flagged synchronous `setState` inside `useEffect` in `useWorkloadPersistence.ts`; `next build` rejected `export const runtime = "nodejs"` in `src/app/api/intake/route.ts` and `await params` outside `<Suspense>` in `src/app/r/[slug]/page.tsx`.
+- **Fix:** Deferred `localStorage` hydration via cancellable `setTimeout(..., 0)`, removed `runtime = "nodejs"`, and moved `await params` inside `<SharedReportContent>` wrapped in `<Suspense>`.
 
-Copy this block per incident (newest first):
+### 2026-12-21 — GitHub push rejected on `.github/workflows/ci.yml`
+- **Symptom:** `refusing to allow an OAuth App to create or update workflow .github/workflows/ci.yml without workflow scope`.
+- **Fix:** User ran `gh auth refresh -h github.com -s workflow`; subsequent push succeeded cleanly.
 
-### [YYYY-MM-DD] [SHORT TITLE]
-- **Symptom:** [FILL_IN]
-- **Suspected Cause:** [FILL_IN]
-- **Reproduction:** [FILL_IN — exact steps / command]
-- **Fix:** [FILL_IN]
-- **Regression Test:** [FILL_IN — test name/file added, or why not testable]
+## 4. Remaining Human Pre-Submission Checks
 
-### [YYYY-MM-DD] [SHORT TITLE]
-- **Symptom:** [FILL_IN]
-- **Suspected Cause:** [FILL_IN]
-- **Reproduction:** [FILL_IN]
-- **Fix:** [FILL_IN]
-- **Regression Test:** [FILL_IN]
-
-## 4. Release & Submission Checks
-
-Pre-submit (all must be checked on the final commit):
-- [ ] CI green on `main`: `.github/workflows/ci.yml` passing (lint, typecheck, test, build). Check Actions tab or `gh run list --workflow ci.yml`.
-- [ ] Local gate green: `pnpm lint; pnpm typecheck; pnpm test -- --run; pnpm build`.
-- [ ] Lighthouse **mobile** on deployed URL: Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90 (record scores + report links in `TESTS.md`/`README.md`).
-- [ ] Exact root filenames present: `README.md`, `ARCHITECTURE.md`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md`, `TESTS.md`, `BUILD_LOG.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `CUSTOMER_CONVERSATIONS.md`, `RETRO.md`, `DEVLOG.md` (working doc), `.github/workflows/ci.yml`, `.env.example`.
-- [ ] `BUILD_LOG.md` has 6 dated entries matching real work; `git log --pretty=format:"%ad" --date=short | sort -u | wc -l` ≥ 5.
-- [ ] Deployed URL live and end-to-end flow works (intake → results → capture → share); `/r/[slug]` shows no PII.
-- [ ] README `[DEPLOYED_URL]`, `[DEMO_VIDEO_URL]`, `[SCREENSHOT_*]` replaced (or intentionally left with note).
-- [ ] No secrets in repo/history; `.env.example` names only.
-- [ ] Google Form submitted before **11:59 PM IST** (Day 6) [VERIFY exact date].
+- [ ] Provision Postgres (Neon/Supabase), run `src/lib/db/schema.sql`, configure Vercel env vars from `.env.example`, and verify `GET /api/health` returns `200`.
+- [ ] Run Lighthouse Mobile on deployed `/` and `/r/[slug]` (Perf ≥ 85, A11y ≥ 90, Best Practices ≥ 90) and record scores in `TESTS.md`.
+- [ ] Capture real screenshots + demo video link and replace placeholders in `README.md`.
+- [ ] Conduct and log 3 real buyer interviews in `CUSTOMER_CONVERSATIONS.md`.
+- [ ] Manually spot-check live pricing pages and clear `[RE-VERIFY LIVE PAGE]` tags in `PRICING_SOURCES.md`.
+- [ ] Confirm final submission deadline and note actual wall-clock hours in `BUILD_LOG.md`.

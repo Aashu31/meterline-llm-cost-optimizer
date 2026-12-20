@@ -107,12 +107,14 @@
   - Security audit confirmed zero hardcoded secrets, server-only `process.env` access (`NEXT_PUBLIC_APP_URL` only client-facing), `.env*` ignored except `.env.example`, and strict PII stripping on `GET /api/reports/[slug]`, `/r/[slug]`, and `GET /api/og/[slug]`.
   - Added security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`) in `next.config.ts`.
   - Fixed a11y/UX items: explicit `viewport` export in `src/app/layout.tsx`, removed dead `"Edit workload"` button in read-only share mode (`ResultsSummaryHeader` / `ResultsView`), added initial email focus on `LeadCaptureModal` open, and set `role="status" aria-live="polite"` on `PlainEnglishIntake` fallback banner.
-  - Synced `TESTS.md`, `ARCHITECTURE.md`, and `README.md` with the implemented code (no fabricated screenshots, URLs, prices, or interviews).
-  - Verified all 13 required root `.md` files present; word counts in range (`GTM.md` 553, `UNIT_ECONOMICS.md` 617, `METRICS.md` 433); `CUSTOMER_CONVERSATIONS.md` remains an unfilled template for 3 real interviews.
-  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (7 files, 35 tests passed), `npm run build` (all 9 routes green).
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (7 files, 35 tests at Phase 5 commit `f09ff1b`), `npm run build` (all 9 routes green).
+- **Post-Phase-5 Security Hardening & Full Documentation Sync: Complete (2026-12-21)**
+  - Security pass (`ba927c5`): added `Permissions-Policy` and env-aware `Content-Security-Policy` in `next.config.ts`, `escapeHtml` + `http(s):` sanitization in `src/lib/email/resend.ts`, `resolveSafeReportUrl` + `isBodyTooLarge` (`413`) + `POST /api/reports` rate limit (`20 / 10 min`) in `src/lib/security/guardrails.ts`, expanded `.gitignore`, removed 4 unused `public/*.svg` boilerplate files, and added 2 unit tests (**7 files, 37 tests passing**; `npm audit --omit=dev`: **0 prod vulnerabilities**).
+  - README upgraded (`cb07377`, `2d56aa0`) with Mermaid diagram, env table, 5 trade-offs, security summary, and deliverable map.
+  - Full documentation sync completed across `ARCHITECTURE.md`, `TESTS.md`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md`, `BUILD_LOG.md`, `RETRO.md`, `DEVLOG.md`, and `docs/PROJECT_STATE.md`. All 13 required root `.md` files present; `GTM.md` (553 words), `UNIT_ECONOMICS.md` (617 words), `METRICS.md` (433 words) verified within limits; `CUSTOMER_CONVERSATIONS.md` preserved as unfilled template for 3 real interviews.
 
 ## Next actions (human submission checklist)
 - Deploy to Vercel with env vars from `.env.example`, apply `src/lib/db/schema.sql` to Postgres, and verify `GET /api/health`.
 - Capture real Lighthouse mobile scores on the deployed URL (`/` and `/r/[slug]`), real screenshots, and demo video link; replace placeholders in `README.md` and `TESTS.md`.
-- Complete the 3 real interviews in `CUSTOMER_CONVERSATIONS.md` and real notes in `BUILD_LOG.md`, `DEVLOG.md`, and `RETRO.md` (never fabricate).
-- Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts`.
+- Complete the 3 real interviews in `CUSTOMER_CONVERSATIONS.md`, fill wall-clock hours in `BUILD_LOG.md`, and review self-ratings in `RETRO.md`.
+- Manually spot-check live pricing pages and clear `[RE-VERIFY LIVE PAGE]` tags in `PRICING_SOURCES.md`.

@@ -25,8 +25,9 @@ flowchart LR
         OG["GET /api/og/[slug]<br/>1200×630 next/og PNG"]
         HEALTH["GET /api/health<br/>SELECT 1 readiness"]
         GUARDS["src/lib/security/guardrails.ts<br/>salted SHA-256 ip_hash<br/>rate limits + $5/day cap"]
-        INTAKE --- GUARDS
-        LEADS --- GUARDS
+        INT --- GRD
+        RPT --- GRD
+        LDS --- GRD
     end
 
     subgraph External["External Services (Server-side only)"]
@@ -95,7 +96,12 @@ flowchart LR
 
 ## 4. Security Headers & Cost Safety
 
-- `next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY` on `/:path*`.
+| `POST /api/reports` | `20 req / 10 min` per hashed IP (`api_usage_logs`) | `128 KB` body cap (`413`), Zod, server re-calc |
+| `POST /api/intake` | `10 req / 10 min` per hashed IP (`api_usage_logs`) | `64 KB` body cap (`413`), `$5/day` atomic cap |
+| `POST /api/leads` | `5 req / 10 min` per hashed IP (`api_usage_logs`) | `64 KB` body cap (`413`), honeypot, HTML-escaped Resend |
+
+- `next.config.ts` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()`, and environment-aware `Content-Security-Policy` (no `'unsafe-eval'` in production) on `/:path*`.
+- `resolveSafeReportUrl` enforces `http:`/`https:` schemes on `NEXT_PUBLIC_APP_URL` and `escapeHtml` sanitizes Resend HTML templates.
 - Parameterized SQL only via `pg.Pool` (`$1, $2, ...`); zero string-interpolated queries.
 - All secrets server-only (`DATABASE_URL`, `LLM_API_KEY`, `RESEND_API_KEY`, `IP_HASH_SALT`, `DAILY_LLM_SPEND_CAP_USD`). Only `NEXT_PUBLIC_APP_URL` uses `NEXT_PUBLIC_*`.
 - `GET /api/health` runs `SELECT 1` and returns `503` without leaking credentials or stack traces when Postgres is unreachable.

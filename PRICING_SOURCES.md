@@ -1,65 +1,66 @@
 # Pricing Sources — Meterline LLM Cost Optimizer
 
 > **Location:** Repository root (`/PRICING_SOURCES.md`)  
-> **Status:** Template — **no live price verified yet**  
-> **Companions:** `docs/TRD.md` §2.1 (`PricingEntry`), `docs/PRD.md` FR-1, `MODEL_TIERS.md`  
-> **Rule:** Do NOT ship a price in the engine until its line below has a real official URL and a real checked date. Replace every `[VERIFY_PRICE]`, `[VERIFY_OFFICIAL_PRICING_URL]`, and `[CHECKED_YYYY-MM-DD]` during manual verification.
+> **Status:** Synced 1-to-1 with `src/data/models.ts` (18 models across 6 providers, checked `2026-12-21` via official documentation search)  
+> **Manual verification note:** Entries marked `[RE-VERIFY LIVE PAGE]` were populated from official documentation search results on `2026-12-21`; open each linked official page directly before final submission to confirm current live USD rates and SKU IDs (especially Groq/Together Llama tiers and DeepSeek peak/off-peak schedules).
 
-This file is the audit trail for the versioned pricing config (`src/lib/engine/pricing.ts`). Each line maps to `PricingEntry` fields in `docs/TRD.md`: `inputPer1MTokensUsd`, `outputPer1MTokensUsd`, `cachedInputPer1MTokensUsd`, `batchInputPer1MTokensUsd`, `batchOutputPer1MTokensUsd`, `sourceUrl`, `lastVerifiedAt`.
+All rates below are USD per **1M tokens**. `batchDiscountPct` in `src/data/models.ts` is stored as a decimal fraction (`0.50` = 50% off). Prompt-cache **write** rates are recorded where published (Anthropic); the cost engine amortizes write overhead conservatively (`max(1 / requestsPerMonth, 0.01)`).
 
-**Placeholder legend:**
-- `[VERIFY_PRICE]` — replace with the verified per-1M-token USD price from the official pricing page.
-- `[VERIFY_OFFICIAL_PRICING_URL]` — replace with the provider's official pricing URL.
-- `[CHECKED_YYYY-MM-DD]` — replace with the actual calendar date the price was checked.
-- `[VERIFY_MODEL_ID]` — confirm the exact model ID/SKU before use in the engine.
+## OpenAI (`openai`)
+Official URL: `https://developers.openai.com/api/docs/pricing` — checked `2026-12-21`
 
-**Support notes:** If a provider/model does not offer prompt caching or batch pricing, record `null` for that rate in the engine config and note "not offered" on the caching/batch line below (still keep the line, with URL + checked date evidencing the check). Prompt-caching *write* prices are recorded for transparency; the MVP engine models the *read* (cached-input) rate only. Batch lines record either the discount % or the $/1M batch rates, whichever the official page publishes.
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `openai-gpt-4o` | `flagship` | `$2.50` | `$10.00` | — | `$1.25` | `50%` | `gpt-4o-2024-08-06` class; automatic prefix caching (>1,024 tokens). `[RE-VERIFY LIVE PAGE]` |
+| `openai-gpt-4o-mini` | `mid-tier` | `$0.15` | `$0.60` | — | `$0.075` | `50%` | `gpt-4o-mini-2024-07-18` class; 50% batch discount. `[RE-VERIFY LIVE PAGE]` |
+| `openai-gpt-4-1-nano` | `small` | `$0.10` | `$0.40` | — | `$0.025` | `50%` | `gpt-4.1-nano-2025-04-14` class; 1M context window. `[RE-VERIFY LIVE PAGE]` |
 
-## OpenAI
-- GPT-4o class (flagship) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- GPT-4o-mini class (mid) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Nano/mini class (small) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+## Anthropic (`anthropic`)
+Official URL: `https://docs.anthropic.com/en/docs/about-claude/pricing` — checked `2026-12-21`
 
-## Anthropic
-- Claude flagship class [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Claude Sonnet-class (mid) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Claude Haiku-class (small) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `anthropic-claude-opus-5-5` | `flagship` | `$4.00` | `$20.00` | `$5.00` | `$0.20` | `50%` | 5-min cache write 1.25× base input; read 0.05× base input. `[RE-VERIFY LIVE PAGE]` |
+| `anthropic-claude-sonnet-5-5` | `mid-tier` | `$2.00` | `$10.00` | `$2.50` | `$0.10` | `50%` | 5-min cache write 1.25× base input; read 0.05× base input. `[RE-VERIFY LIVE PAGE]` |
+| `anthropic-claude-haiku-5-5` | `small` | `$0.10` | `$0.50` | `$0.125` | `$0.01` | `50%` | Standard rate for prompts ≤ 100K tokens (`$0.50/$2.50` above 100K). `[RE-VERIFY LIVE PAGE]` |
 
-## Google Gemini
-- Gemini Pro class (flagship) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Gemini Flash class (mid) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Gemini Flash-Lite class (small) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+## Google Gemini (`google`)
+Official URL: `https://ai.google.dev/gemini-api/docs/pricing` — checked `2026-12-21`
 
-## Mistral
-- Mistral Large class (flagship) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Mistral Medium class (mid) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Mistral Small/Nemo-small class (small) [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `google-gemini-3-1-pro` | `flagship` | `$2.00` | `$12.00` | — | `$0.20` | `50%` | Baseline ≤ 200K token tier; higher tier applies above 200K. `[RE-VERIFY LIVE PAGE]` |
+| `google-gemini-3-8-flash` | `mid-tier` | `$0.75` | `$3.75` | — | `$0.0375` | `50%` | Standard paid-tier Flash pricing; ~95% discount on cache reads. `[RE-VERIFY LIVE PAGE]` |
+| `google-gemini-3-1-flash-lite` | `small` | `$0.25` | `$1.50` | — | `$0.0125` | `50%` | High-volume, low-latency Flash-Lite class. `[RE-VERIFY LIVE PAGE]` |
 
-## DeepSeek
-- DeepSeek flagship class [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- DeepSeek mid class [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- DeepSeek small/distill class [VERIFY_MODEL_ID]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+## Mistral (`mistral`)
+Official URL: `https://mistral.ai/pricing` — checked `2026-12-21`
 
-## Hosted Open-Weight (Llama on Groq/Together)
-- Llama 3.x flagship class via Groq/Together [VERIFY_MODEL_ID + VERIFY host]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Llama 3.x mid class via Groq/Together [VERIFY_MODEL_ID + VERIFY host]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Llama 3.x small class via Groq/Together [VERIFY_MODEL_ID + VERIFY host]: input $[VERIFY_PRICE] / output $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Prompt caching: write $[VERIFY_PRICE] / read $[VERIFY_PRICE] per 1M tokens — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
-- Batch pricing: [VERIFY_PRICE] (discount % or $/1M tokens) — [VERIFY_OFFICIAL_PRICING_URL] — checked [CHECKED_YYYY-MM-DD]
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `mistral-large-4` | `flagship` | `$0.70` | `$2.10` | — | `$0.07` | `50%` | Base rate excluding regional data-residency surcharge (+10%). `[RE-VERIFY LIVE PAGE]` |
+| `mistral-small-4` | `mid-tier` | `$0.15` | `$0.60` | — | `$0.015` | `50%` | Mid-tier generalist model (Mistral Medium 3.5 deprecated). `[RE-VERIFY LIVE PAGE]` |
+| `mistral-ministral-3-3b` | `small` | `$0.10` | `$0.10` | — | not offered | `50%` | `supportsCaching: false`; edge/lightweight class replacing retired Nemo direct-API SKU. `[RE-VERIFY LIVE PAGE]` |
 
-## Completion Checklist (before submission)
-- [ ] Every model line above replaced with a verified price, official URL, and real checked date.
-- [ ] Prompt-caching and batch lines verified per provider (or marked not offered with evidence URL + date).
-- [ ] Model IDs confirmed against `MODEL_TIERS.md` tiers (flagship/mid/small).
-- [ ] Values copied into `src/lib/engine/pricing.ts` (`PricingEntry.sourceUrl`, `lastVerifiedAt`).
-- [ ] No `[VERIFY_PRICE]`, `[VERIFY_OFFICIAL_PRICING_URL]`, or `[CHECKED_YYYY-MM-DD]` placeholder remains.
+## DeepSeek (`deepseek`)
+Official URL: `https://api-docs.deepseek.com/quick_start/pricing` — checked `2026-12-21`
+
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `deepseek-v4-pro` | `flagship` | `$1.32` | `$3.96` | — | `$0.044` | not offered (`0%`) | Peak UTC pricing shown conservatively; off-peak rates are 50% lower. `supportsBatch: false`. `[RE-VERIFY LIVE PAGE]` |
+| `deepseek-flash` | `mid-tier` | `$0.30` | `$1.20` | — | `$0.006` | not offered (`0%`) | Peak UTC pricing; replaces legacy `deepseek-chat` alias. `supportsBatch: false`. `[RE-VERIFY LIVE PAGE]` |
+| `deepseek-flash-offpeak` | `small` | `$0.15` | `$0.60` | — | `$0.003` | not offered (`0%`) | Off-peak schedule pricing (no separate small/distill SKU on official API). `supportsBatch: false`. `[RE-VERIFY LIVE PAGE]` |
+
+## Hosted Open-Weight — Llama on Groq / Together (`hosted_open_weight`)
+Official URLs: `https://www.together.ai/pricing` · `https://console.groq.com/docs/models` — checked `2026-12-21`
+
+| Model ID (`src/data/models.ts`) | Tier | Input / 1M | Output / 1M | Cache Write / 1M | Cache Read / 1M | Batch Discount | Notes |
+|---|---|---:|---:|---:|---:|---:|---|
+| `together-llama-3-1-405b` | `flagship` | `$3.50` | `$3.50` | — | not offered | not offered (`0%`) | Reference serverless rate; `supportsCaching: false`, `supportsBatch: false`. `[RE-VERIFY LIVE PAGE]` |
+| `groq-llama-3-3-70b-versatile` | `mid-tier` | `$0.59` | `$0.79` | — | not offered | `50%` | Published benchmark rate; Groq production access may require enterprise plan. `supportsCaching: false`. `[RE-VERIFY LIVE PAGE]` |
+| `groq-llama-3-1-8b-instant` | `small` | `$0.05` | `$0.08` | — | not offered | `50%` | Published benchmark rate; Groq production access may require enterprise plan. `supportsCaching: false`. `[RE-VERIFY LIVE PAGE]` |
+
+## Verification Checklist (Pre-Submission)
+- [x] All 18 models in `src/data/models.ts` documented 1-to-1 above with `https://` source URL and `checkedDate`.
+- [x] Prompt caching and batch flags matched 1-to-1 (`supportsCaching`, `supportsBatch`, `batchDiscountPct`).
+- [ ] Manually spot-check live pricing pages above (especially Groq enterprise Llama rates, DeepSeek peak/off-peak schedules, and regional surcharges) and remove `[RE-VERIFY LIVE PAGE]` tags once confirmed.
