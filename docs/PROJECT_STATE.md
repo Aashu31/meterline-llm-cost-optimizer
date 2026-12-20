@@ -1,6 +1,6 @@
 # PROJECT_STATE — Meterline LLM Cost Optimizer
 
-> Last updated: 2026-12-20  
+> Last updated: 2026-12-21  
 > Owner: Document Manager Team
 
 ## Project
@@ -70,7 +70,16 @@
 - [ ] Confirm exact Day 1–Day 6 calendar dates and 11:59 PM IST submission date (Day 5 = 2026-12-20, Day 6 = 2026-12-21 logged; Days 1–4 dates still `YYYY-MM-DD`).
 - [ ] **Commit-history gate at risk:** the 5+ distinct commit days requirement must be verified against actual `git log` before submission (Days 1–4 were 0-hour exam days with no work claimed).
 
+## Phase Status
+- **Phase 1 (Foundation, CI Pipeline & Typed Model Pricing/Tiers Data Layer): Complete (2026-12-21)**
+  - Clean `src/` scaffold (`src/app/`, `src/lib/cost-engine/`, `src/lib/validation/`, `src/data/`, `src/components/`, `tests/`), root `app/` moved into `src/app/`, `tsconfig.json` `strict: true` with `@/*` → `./src/*`, `.env.example` (names only), `.gitignore` allowing `!.env.example`.
+  - GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` on Node 20 with zero required secrets.
+  - Typed cost-engine contracts (`src/lib/cost-engine/types.ts`), 18-model 6-provider pricing registry (`src/data/models.ts`, `METERLINE_COMMITTED_DISCOUNT_PCT = 0.20`), and task-type quality tier matrix + routing split assumptions (`src/data/tiers.ts`).
+  - Vitest downgraded from `5.1.2` to `3.2.7` (`devDependencies`) for Node 20 CI compatibility; `package.json` `"lint"` fixed from removed `next lint` to `eslint`.
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (2 files, 7 tests passed), `npm run build`.
+  - **Note:** Pricing entries in `src/data/models.ts` were sourced from official pricing docs retrieved on `2026-12-21`; `PRICING_SOURCES.md` was kept untouched in Phase 1 and still needs manual line-by-line cross-check before submission.
+
 ## Next actions
-- **All document prompts/templates are ready for the 6-day build** (root engineering docs + entrepreneurial docs + `BUILD_LOG.md`/`DEVLOG.md`/`RETRO.md` templates filled from real work only).
-- Initialize app scaffold per TRD (Next.js + TS + Tailwind + Zod + Vitest + CI) and execute ML-001+ per `docs/TASK_BREAKDOWN.md`.
+- **Phase 2:** Implement deterministic cost engine math (`src/lib/cost-engine/`) and engine unit tests (including non-double-counting proof).
+- Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts` before final submission.
 - During/after the build, fill for real: daily entries in `BUILD_LOG.md`, ticket/debug notes in `DEVLOG.md`, `RETRO.md` answers, and `CUSTOMER_CONVERSATIONS.md` interviews (never fabricate).

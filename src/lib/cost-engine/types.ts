@@ -1,23 +1,48 @@
-export type ProviderId = "openai" | "anthropic" | "google" | "mistral" | "deepseek" | "hosted_open_weight";
+export type ProviderId =
+  | "openai"
+  | "anthropic"
+  | "google"
+  | "mistral"
+  | "deepseek"
+  | "hosted_open_weight";
 
 export type ModelTier = "flagship" | "mid-tier" | "small";
 
-export type QualityRequirement = "must_stay_frontier" | "good_enough" | "cheapest_that_works";
+export type TaskType =
+  | "chat"
+  | "classification_extraction"
+  | "summarisation"
+  | "code_generation"
+  | "rag_qa"
+  | "agentic_multi_step";
 
-export type TaskType = "chat" | "classification_extraction" | "summarisation" | "code_generation" | "rag_qa" | "agentic_multi_step";
+export type QualityRequirement =
+  | "must_stay_frontier"
+  | "good_enough"
+  | "cheapest_that_works";
 
 export interface ModelPricing {
+  /** Stable slug used by schemas, engine inputs, and persisted reports. */
   id: string;
-  provider: string;
-  model: string;
+  provider: ProviderId;
+  displayName: string;
   tier: ModelTier;
+  /** Standard input price in USD per 1M tokens. */
   inputPer1M: number;
+  /** Standard output price in USD per 1M tokens. */
   outputPer1M: number;
-  cachedWritePer1M: number | null;
-  cachedReadPer1M: number | null;
+  /** Optional prompt-cache write price in USD per 1M tokens. */
+  cacheWritePer1M?: number;
+  /** Optional prompt-cache read (hit) price in USD per 1M tokens. */
+  cacheReadPer1M?: number;
+  /** Batch API discount as a decimal fraction in [0, 1] (e.g. 0.50 = 50% off). */
   batchDiscountPct: number;
   supportsCaching: boolean;
   supportsBatch: boolean;
+  /** Official provider pricing or documentation URL. */
   sourceUrl: string;
+  /** ISO calendar date (YYYY-MM-DD) when pricing was last checked. */
   checkedDate: string;
+  /** Optional caveat or pricing-tier note (e.g. off-peak vs peak, context threshold). */
+  notes?: string;
 }
