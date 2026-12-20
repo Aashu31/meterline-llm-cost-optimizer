@@ -207,7 +207,8 @@ export function PlainEnglishIntake({
 
       {fallbackMessage ? (
         <div
-          role="alert"
+          role="status"
+          aria-live="polite"
           className="mt-3 rounded-[8px] border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
         >
           <p className="font-medium">Manual form ready</p>

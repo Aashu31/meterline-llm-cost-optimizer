@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SpendBand } from "@/lib/validation/report";
 
 interface LeadCaptureModalProps {
@@ -39,17 +39,25 @@ export function LeadCaptureModal({
     shareUrl: string;
   } | null>(null);
 
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     if (!open) {
       return;
     }
+    const focusTimer = window.setTimeout(() => {
+      emailInputRef.current?.focus();
+    }, 0);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) {
@@ -180,6 +188,7 @@ export function LeadCaptureModal({
                 Work email (required)
               </label>
               <input
+                ref={emailInputRef}
                 id="lead-email"
                 type="email"
                 required

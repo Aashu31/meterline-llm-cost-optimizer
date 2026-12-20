@@ -5,7 +5,7 @@ import { formatPct, formatUsd } from "@/lib/format";
 
 interface ResultsSummaryHeaderProps {
   result: WorkloadOptimizationResult;
-  onEditWorkload: () => void;
+  onEditWorkload?: () => void;
 }
 
 export function ResultsSummaryHeader({
@@ -32,13 +32,15 @@ export function ResultsSummaryHeader({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={onEditWorkload}
-          className="inline-flex min-h-[40px] items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--surface-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus)]"
-        >
-          Edit workload
-        </button>
+        {onEditWorkload ? (
+          <button
+            type="button"
+            onClick={onEditWorkload}
+            className="inline-flex min-h-[40px] items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text)] transition hover:bg-[var(--surface-muted)] focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus)]"
+          >
+            Edit workload
+          </button>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

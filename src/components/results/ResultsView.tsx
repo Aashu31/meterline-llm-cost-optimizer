@@ -36,7 +36,7 @@ export function ResultsView({
     >
       <ResultsSummaryHeader
         result={result}
-        onEditWorkload={onEditWorkload ?? (() => {})}
+        onEditWorkload={readOnly ? undefined : onEditWorkload}
       />
 
       <LeverBreakdownChart

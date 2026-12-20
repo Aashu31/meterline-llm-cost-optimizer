@@ -103,7 +103,16 @@
   - Added unit tests in `tests/security-and-reports.test.ts` (IP hashing, spend cap, PII stripping, lead schema).
   - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (7 files, 35 tests passed), `npm run build` (all 9 routes green incl. `◐ /r/[slug]`).
 
-## Next actions
-- Configure real environment variables on Vercel/Neon/Resend (`.env.example` names only) and run `src/lib/db/schema.sql` against the target Postgres instance.
-- Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts` before final submission.
-- Capture Lighthouse mobile audit on deployed URL and fill real entries in `BUILD_LOG.md`, `DEVLOG.md`, `RETRO.md`, and `CUSTOMER_CONVERSATIONS.md` (never fabricate).
+- **Phase 5 (Deployment Readiness, Security Headers, A11y Polish & Root Docs Sync): Complete (2026-12-21)**
+  - Security audit confirmed zero hardcoded secrets, server-only `process.env` access (`NEXT_PUBLIC_APP_URL` only client-facing), `.env*` ignored except `.env.example`, and strict PII stripping on `GET /api/reports/[slug]`, `/r/[slug]`, and `GET /api/og/[slug]`.
+  - Added security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`) in `next.config.ts`.
+  - Fixed a11y/UX items: explicit `viewport` export in `src/app/layout.tsx`, removed dead `"Edit workload"` button in read-only share mode (`ResultsSummaryHeader` / `ResultsView`), added initial email focus on `LeadCaptureModal` open, and set `role="status" aria-live="polite"` on `PlainEnglishIntake` fallback banner.
+  - Synced `TESTS.md`, `ARCHITECTURE.md`, and `README.md` with the implemented code (no fabricated screenshots, URLs, prices, or interviews).
+  - Verified all 13 required root `.md` files present; word counts in range (`GTM.md` 553, `UNIT_ECONOMICS.md` 617, `METRICS.md` 433); `CUSTOMER_CONVERSATIONS.md` remains an unfilled template for 3 real interviews.
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (7 files, 35 tests passed), `npm run build` (all 9 routes green).
+
+## Next actions (human submission checklist)
+- Deploy to Vercel with env vars from `.env.example`, apply `src/lib/db/schema.sql` to Postgres, and verify `GET /api/health`.
+- Capture real Lighthouse mobile scores on the deployed URL (`/` and `/r/[slug]`), real screenshots, and demo video link; replace placeholders in `README.md` and `TESTS.md`.
+- Complete the 3 real interviews in `CUSTOMER_CONVERSATIONS.md` and real notes in `BUILD_LOG.md`, `DEVLOG.md`, and `RETRO.md` (never fabricate).
+- Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts`.
