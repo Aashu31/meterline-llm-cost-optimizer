@@ -46,3 +46,70 @@ export interface ModelPricing {
   /** Optional caveat or pricing-tier note (e.g. off-peak vs peak, context threshold). */
   notes?: string;
 }
+
+export type LeverKey =
+  | "downgrade"
+  | "caching"
+  | "batch"
+  | "routing"
+  | "committed_discount";
+
+export type SavingsTier = "high" | "moderate" | "efficient";
+
+export interface WorkloadLineInput {
+  id: string;
+  label: string;
+  provider: ProviderId;
+  modelId: string;
+  requestsPerMonth: number;
+  avgInputTokens: number;
+  avgOutputTokens: number;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
+  /** Percentage of input tokens that are a repeatable cached prefix (0–100). */
+  repeatedPrefixPct: number;
+  /** Percentage of monthly requests eligible for async batch API (0–100). */
+  batchablePct: number;
+}
+
+export interface LeverBreakdown {
+  downgradeUsd: number;
+  cachingUsd: number;
+  batchUsd: number;
+  routingUsd: number;
+  committedDiscountUsd: number;
+}
+
+export interface ModelAlternative {
+  modelId: string;
+  displayName: string;
+  provider: ProviderId;
+  tier: ModelTier;
+  monthlyCostUsd: number;
+  monthlySavingsUsd: number;
+  tradeoffNote: string;
+}
+
+export interface LineOptimizationResult {
+  lineId: string;
+  currentMonthlyUsd: number;
+  optimizedMonthlyUsd: number;
+  monthlySavingsUsd: number;
+  annualSavingsUsd: number;
+  recommendedModelId: string;
+  recommendationReason: string;
+  leverOrderApplied: readonly LeverKey[];
+  levers: LeverBreakdown;
+  topAlternatives: ModelAlternative[];
+  isAlreadyEfficient: boolean;
+}
+
+export interface WorkloadOptimizationResult {
+  currentMonthlyUsd: number;
+  optimizedMonthlyUsd: number;
+  monthlySavingsUsd: number;
+  annualSavingsUsd: number;
+  levers: LeverBreakdown;
+  lines: LineOptimizationResult[];
+  savingsTier: SavingsTier;
+}

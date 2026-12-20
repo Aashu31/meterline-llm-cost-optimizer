@@ -79,7 +79,14 @@
   - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (2 files, 7 tests passed), `npm run build`.
   - **Note:** Pricing entries in `src/data/models.ts` were sourced from official pricing docs retrieved on `2026-12-21`; `PRICING_SOURCES.md` was kept untouched in Phase 1 and still needs manual line-by-line cross-check before submission.
 
+- **Phase 2 (Deterministic Cost Engine & Unit Tests): Complete (2026-12-21)**
+  - Extended `src/lib/cost-engine/types.ts` with `LeverKey`, `SavingsTier`, `WorkloadLineInput`, `LeverBreakdown`, `ModelAlternative`, `LineOptimizationResult`, and `WorkloadOptimizationResult`.
+  - Implemented pure deterministic sequential lever engine in `src/lib/cost-engine/engine.ts` (`optimizeLine`, `optimizeWorkload`, typed `CostEngineError`) and barrel export `src/lib/cost-engine/index.ts`.
+  - Strict non-double-counting lever order: baseline → downgrade (switch active model) → prompt caching (on post-downgrade model, amortized write overhead when applicable) → batch pricing (on remaining post-caching cost) → routing split (on remaining cost when active model is flagship/mid-tier and not `must_stay_frontier`) → Meterline 20% committed discount (strictly on remaining post-lever spend).
+  - Added 7 unit tests in `tests/cost-engine.test.ts` (baseline math, downgrade gating, caching, batch + clamping, non-double-counting proof, edge cases, determinism).
+  - Verified green: `npm run lint`, `npm run typecheck`, `npm test` (3 files, 14 tests passed), `npm run build`.
+
 ## Next actions
-- **Phase 2:** Implement deterministic cost engine math (`src/lib/cost-engine/`) and engine unit tests (including non-double-counting proof).
+- **Phase 3:** Build Zod validation schemas (`src/lib/validation/`), AI intake parser/endpoint, or next phase per plan.
 - Cross-check `PRICING_SOURCES.md` and `MODEL_TIERS.md` against `src/data/models.ts` and `src/data/tiers.ts` before final submission.
 - During/after the build, fill for real: daily entries in `BUILD_LOG.md`, ticket/debug notes in `DEVLOG.md`, `RETRO.md` answers, and `CUSTOMER_CONVERSATIONS.md` interviews (never fabricate).
