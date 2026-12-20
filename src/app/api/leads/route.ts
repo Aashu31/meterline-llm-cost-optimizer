@@ -8,19 +8,29 @@ import {
   saveLead,
 } from "@/lib/db";
 import { sendReportEmail } from "@/lib/email/resend";
-import { checkEndpointRateLimit } from "@/lib/security/guardrails";
+import {
+  checkEndpointRateLimit,
+  isBodyTooLarge,
+  resolveSafeReportUrl,
+} from "@/lib/security/guardrails";
 import { leadCaptureSchema } from "@/lib/validation/report";
 
-function buildShareUrl(slug: string, request: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured) {
-    return `${configured.replace(/\/+$/, "")}/r/${slug}`;
-  }
-  const url = new URL(request.url);
-  return `${url.origin}/r/${slug}`;
-}
+const MAX_LEADS_BODY_BYTES = 64 * 1024;
 
 export async function POST(request: Request) {
+  if (isBodyTooLarge(request, MAX_LEADS_BODY_BYTES)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "PAYLOAD_TOO_LARGE",
+          message: "Request payload is too large.",
+        },
+      },
+      { status: 413 },
+    );
+  }
+
   const rateLimit = await checkEndpointRateLimit(request, "/api/leads");
   if (!rateLimit.allowed) {
     await logApiUsage({
@@ -117,7 +127,7 @@ export async function POST(request: Request) {
       wantsPriceAlerts: parsed.data.wantsPriceAlerts,
     });
 
-    const shareUrl = buildShareUrl(parsed.data.reportSlug, request);
+    const shareUrl = resolveSafeReportUrl(parsed.data.reportSlug, request);
     const snapshot = await getPublicReportBySlug(parsed.data.reportSlug);
 
     let emailSent = false;

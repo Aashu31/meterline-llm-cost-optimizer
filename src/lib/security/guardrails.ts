@@ -10,17 +10,68 @@ const DEFAULT_DAILY_CAP_USD = 5.0;
 export const RATE_LIMITS = {
   "/api/intake": { maxRequests: 10, windowMinutes: 10 },
   "/api/leads": { maxRequests: 5, windowMinutes: 10 },
+  "/api/reports": { maxRequests: 20, windowMinutes: 10 },
 } as const;
 
 export type RateLimitedEndpoint = keyof typeof RATE_LIMITS;
+
+let warnedMissingSaltInProd = false;
+
+/**
+ * Checks the Content-Length header against a hard byte cap to reject oversized
+ * JSON payloads before buffering/parsing in serverless functions.
+ */
+export function isBodyTooLarge(request: Request, maxBytes: number): boolean {
+  const header = request.headers.get("content-length");
+  if (!header) {
+    return false;
+  }
+  const length = Number.parseInt(header, 10);
+  return Number.isFinite(length) && length > maxBytes;
+}
+
+/**
+ * Builds an http/https share URL from NEXT_PUBLIC_APP_URL (when valid) or the
+ * request origin. Rejects non-http(s) schemes such as javascript:.
+ */
+export function resolveSafeReportUrl(slug: string, request: Request): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        const base = parsed.toString().replace(/\/+$/, "");
+        return `${base}/r/${encodeURIComponent(slug)}`;
+      }
+    } catch {
+      // Fall back to request origin below.
+    }
+  }
+  const requestOrigin = new URL(request.url).origin;
+  return `${requestOrigin}/r/${encodeURIComponent(slug)}`;
+}
 
 /**
  * Normalizes a client IP and hashes it with a server-side salt using SHA-256.
  * Never returns or logs the raw IP address.
  */
 export function hashClientIp(rawIp: string, salt?: string): string {
-  const effectiveSalt =
-    salt ?? process.env.IP_HASH_SALT?.trim() ?? "meterline-dev-salt";
+  const envSalt = process.env.IP_HASH_SALT?.trim();
+  if (
+    !salt &&
+    !envSalt &&
+    process.env.NODE_ENV === "production" &&
+    !warnedMissingSaltInProd
+  ) {
+    warnedMissingSaltInProd = true;
+    console.warn(
+      JSON.stringify({
+        event: "missing_ip_hash_salt",
+        message: "IP_HASH_SALT is not configured in production.",
+      }),
+    );
+  }
+  const effectiveSalt = salt ?? envSalt ?? "meterline-dev-salt";
   const normalizedIp = (rawIp || "unknown").trim().toLowerCase() || "unknown";
   return createHash("sha256")
     .update(`${effectiveSalt}:${normalizedIp}`)

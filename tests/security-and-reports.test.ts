@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { serializePublicReport } from "@/lib/db";
+import { escapeHtml } from "@/lib/email/resend";
 import {
   hashClientIp,
+  isBodyTooLarge,
   isDailySpendCapExceeded,
 } from "@/lib/security/guardrails";
 import { leadCaptureSchema } from "@/lib/validation/report";
@@ -123,5 +125,26 @@ describe("leadCaptureSchema validation", () => {
         website: "https://spam-bot.invalid",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("HTML escaping and payload size guard", () => {
+  it("escapes HTML special characters for email templates", () => {
+    expect(escapeHtml('<script>alert("x")</script> & \'y\'')).toBe(
+      "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;",
+    );
+  });
+
+  it("blocks oversized Content-Length headers", () => {
+    const okReq = new Request("https://example.com/api/intake", {
+      method: "POST",
+      headers: { "content-length": "1024" },
+    });
+    const bigReq = new Request("https://example.com/api/intake", {
+      method: "POST",
+      headers: { "content-length": String(100 * 1024) },
+    });
+    expect(isBodyTooLarge(okReq, 64 * 1024)).toBe(false);
+    expect(isBodyTooLarge(bigReq, 64 * 1024)).toBe(true);
   });
 });

@@ -7,6 +7,7 @@ import {
 import {
   checkEndpointRateLimit,
   estimateIntakeRequestCostUsd,
+  isBodyTooLarge,
   reserveIntakeDailyCap,
 } from "@/lib/security/guardrails";
 import {
@@ -57,6 +58,14 @@ interface ChatCompletionPayload {
 }
 
 export async function POST(request: Request) {
+  if (isBodyTooLarge(request, 64 * 1024)) {
+    return errorResponse(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Request payload is too large.",
+    );
+  }
+
   const rateLimit = await checkEndpointRateLimit(request, "/api/intake");
   if (!rateLimit.allowed) {
     await logApiUsage({
