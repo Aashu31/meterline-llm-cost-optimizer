@@ -25,11 +25,11 @@ Meterline LLM Cost Optimizer is a public, no-login cost-savings calculator for e
 
 | View | Screenshot | Caption |
 |---|---|---|
-| **1. Cold Landing & AI Intake** | `![Cold landing page and plain-English AI intake]([SCREENSHOT_1_PATH])` | Hero copy, optional plain-English AI extractor with example chips, and editable manual workload form. |
-| **2. Results & Lever Breakdown** | `![Results dashboard and sequential lever breakdown chart]([SCREENSHOT_2_PATH])` | Headline KPIs, sequential 5-lever bar chart, and conditional savings CTA (`>$1,000/mo` vs `<$50/mo`). |
-| **3. Top-3 Comparison & Share Card** | `![Top-3 model comparison and public share page](/r/[slug]) ([SCREENSHOT_3_PATH])` | Eligible model tradeoff table alongside read-only `/r/[slug]` view and dynamic `1200×630` OG/Twitter card. |
+| **1. Cold Landing & AI Intake** | ![Cold landing page and plain-English AI intake](docs/screenshots/01-landing-intake.png) | Hero copy, optional plain-English AI extractor with example chips, and editable manual workload form. |
+| **2. Results & Lever Breakdown** | ![Results dashboard and sequential lever breakdown chart](docs/screenshots/02-results-breakdown.png) | Headline KPIs, sequential 5-lever bar chart, and conditional savings CTA (`>$1,000/mo` vs `<$50/mo`). |
+| **3. Top-3 Comparison & Share Card** | ![Top-3 model comparison and public share page](docs/screenshots/03-share-top3.png) | Eligible model tradeoff table alongside read-only `/r/hQFXbb1H_VYeyiSJ` view and dynamic `1200×630` OG/Twitter card. |
 
-> Placeholders above remain intentionally unfilled until deployment and real screenshot capture — zero fabricated URLs, images, or scores.
+> Screenshots above are live captures from the deployed Vercel production app. Demo video URL remains unfilled until recorded — zero fabricated links or scores.
 
 ---
 
