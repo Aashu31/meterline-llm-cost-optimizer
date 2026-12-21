@@ -21,7 +21,7 @@ Meterline LLM Cost Optimizer is a public, no-login cost-savings calculator for e
 ## Live Demo, Video & Screenshots
 
 - **Deployed URL:** https://meterline-llm-cost-optimizer-iota.vercel.app
-- **Demo Video:** `[DEMO_VIDEO_URL]`
+- **Demo Video:** [Watch 44s live walkthrough (`docs/demo/meterline-demo.mp4`)](https://github.com/Aashu31/meterline-llm-cost-optimizer/blob/main/docs/demo/meterline-demo.mp4)
 
 | View | Screenshot | Caption |
 |---|---|---|
@@ -29,7 +29,7 @@ Meterline LLM Cost Optimizer is a public, no-login cost-savings calculator for e
 | **2. Results & Lever Breakdown** | ![Results dashboard and sequential lever breakdown chart](docs/screenshots/02-results-breakdown.png) | Headline KPIs, sequential 5-lever bar chart, and conditional savings CTA (`>$1,000/mo` vs `<$50/mo`). |
 | **3. Top-3 Comparison & Share Card** | ![Top-3 model comparison and public share page](docs/screenshots/03-share-top3.png) | Eligible model tradeoff table alongside read-only `/r/hQFXbb1H_VYeyiSJ` view and dynamic `1200×630` OG/Twitter card. |
 
-> Screenshots above are live captures from the deployed Vercel production app. Demo video URL remains unfilled until recorded — zero fabricated links or scores.
+> Screenshots and the 44s walkthrough video (`1280×720` H.264 MP4, 1.4 MB, no audio) are real captures from the deployed Vercel production app — zero fabricated links or scores.
 
 ---
 
