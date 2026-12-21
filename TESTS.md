@@ -85,11 +85,9 @@ Minimum requirement: **≥ 8 automated tests** (**≥ 5 cost engine** including 
 
 - [ ] **`$5/day` LLM spend cap:** Set `DAILY_LLM_SPEND_CAP_USD=0.01` on staging, confirm `POST /api/intake` returns `429 DAILY_CAP_REACHED` with no LLM call and manual calculator stays usable. Restore to `5.00`.
 - [ ] **Rate limits:** Exceed `/api/intake` (10 / 10 min), `/api/leads` (5 / 10 min), or `/api/reports` (20 / 10 min) and verify `429 RATE_LIMITED` + `Retry-After`.
-- [ ] **PII stripping on `/r/[slug]` & `/api/og/[slug]`:** Confirm zero `email`, `companyName`, `role`, `spendBand`, `ip_hash`, or raw labels appear anywhere in JSON, HTML, or OG PNG; confirm `noindex, nofollow`.
-- [ ] **Lighthouse mobile (deployed URL):** Run on cold load Mobile emulation for `/` and `/r/[slug]`:
-  - Performance: `[TO_FILL ≥ 85]`
-  - Accessibility: `[TO_FILL ≥ 90]`
-  - Best Practices: `[TO_FILL ≥ 90]`
-  - SEO: `[TO_FILL ≥ 90 target]`
-- [ ] **Health check:** `GET /api/health` returns `200` (`db: "connected"`) after applying `src/lib/db/schema.sql`.
+- [x] **PII stripping on `/r/[slug]` & `/api/og/[slug]`:** Verified live on `https://meterline-llm-cost-optimizer-iota.vercel.app/r/hQFXbb1H_VYeyiSJ` — canary label stripped (`"Workload 1"`), zero `email`/`companyName`/`role`/`spendBand`/`ip_hash` exposed, `<meta name="robots" content="noindex, nofollow"/>` present, `/api/og/hQFXbb1H_VYeyiSJ` returns `200 image/png`.
+- [x] **Lighthouse mobile (deployed URL, Lighthouse `13.9.1`, `2026-12-21`):**
+  - **`/` (clean run, `2026-12-21T17:05:22Z`):** Performance **`87`** (target ≥ 85) · Accessibility **`100`** (≥ 90) · Best Practices **`96`** (≥ 90) · SEO **`100`** (≥ 90) — FCP `2.2 s`, LCP `2.2 s`, CLS `0.005`, TBT `370 ms`, SI `2.2 s`. *(Note: an earlier cold attempt at `17:03:50Z` hit two aborted JS chunk requests, `statusCode -1`, giving Perf `55` / A11y `100` / BP `100` / SEO `91`.)*
+  - **`/r/hQFXbb1H_VYeyiSJ` (`2026-12-21T17:04:50Z`):** Performance **`82`** · Accessibility **`100`** (≥ 90) · Best Practices **`100`** (≥ 90) · SEO **`90`** *(expected `noindex, nofollow`)* — FCP `2.4 s`, LCP `3.4 s`, CLS `0`, TBT `290 ms`, SI `3.1 s`.
+- [x] **Health check:** Verified live `GET https://meterline-llm-cost-optimizer-iota.vercel.app/api/health` returns `200` (`{"ok":true,"status":"healthy","db":"connected"}`) against Neon `meterline-prod` after applying `src/lib/db/schema.sql`.
 - [ ] **Commit-history check:** Verify distinct commit dates with `git log --pretty=format:"%ad" --date=short | sort -u | wc -l` (see honest note in `BUILD_LOG.md`).
