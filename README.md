@@ -20,7 +20,7 @@ Meterline LLM Cost Optimizer is a public, no-login cost-savings calculator for e
 
 ## Live Demo, Video & Screenshots
 
-- **Deployed URL:** `[LIVE_DEPLOYED_URL]`
+- **Deployed URL:** https://meterline-llm-cost-optimizer-iota.vercel.app
 - **Demo Video:** `[DEMO_VIDEO_URL]`
 
 | View | Screenshot | Caption |
